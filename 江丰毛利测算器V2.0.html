@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>江丰毛利测算器 </title>
+<style>
+  :root { --bg:#0b1020; --card:#111836; --muted:#9db0ff; --text:#eaf0ff; --accent:#6aa1ff; --accent2:#8ec5ff; --good:#00c853; --bad:#ff5252; }
+  html,body{height:100%;}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,Apple Color Emoji,Segoe UI Emoji;background:linear-gradient(180deg,#0b1020,#090d1a);color:var(--text);}  
+  .wrap{max-width:1200px;margin:20px auto 56px;padding:0 14px;}
+  h1{font-size:26px;margin:0 0 8px;}
+
+  .layout{display:grid; grid-template-columns:360px 1fr; gap:14px; align-items:stretch;}
+  @media (max-width:1040px){ .layout{grid-template-columns:1fr;} }
+
+  /* 左侧输入统一面板 */
+  .input-panel{
+    position:relative; display:flex; flex-direction:column; height:100%;
+    border-radius:14px; background:linear-gradient(180deg,rgba(18,27,62,.96),rgba(13,20,48,.96));
+    border:1px solid #233068; box-shadow:0 8px 26px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+    overflow:hidden;
+  }
+  .input-panel::before{ content:""; position:absolute; inset:0 auto 0 0; width:6px; border-radius:14px 0 0 14px; background:linear-gradient(180deg,var(--accent),var(--accent2)); }
+  .input-header{ flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 12px 16px; background:linear-gradient(90deg,rgba(106,161,255,.15),rgba(106,161,255,0)); border-bottom:1px solid #2a3a72;}
+  .input-title{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.5px}
+  .input-actions{display:flex; gap:8px; flex-wrap:nowrap}
+  .tiny-btn{height:28px; padding:4px 10px; font-weight:600; border-radius:8px; border:1px solid #2a3a74; background:#172457; color:#eaf0ff; cursor:pointer}
+  .input-scroll{flex:1 1 auto; overflow:auto; padding:2px 0 8px;}
+  .secbox{border-top:1px solid #222f63}
+  .secbox:first-of-type{border-top:none}
+  .secbox>summary{user-select:none; list-style:none; cursor:pointer; padding:10px 16px; font-size:13px; color:#cfe0ff; display:flex; align-items:center; gap:8px; background:linear-gradient(180deg,rgba(17,24,54,.96),rgba(17,24,54,.86)); border-bottom:1px dashed #26346b;}
+  .secbox>summary::-webkit-details-marker{display:none}
+  .secbox[open]>summary{border-bottom-color:#2f4090;}
+  .secbox .inner{padding:10px 14px 12px}
+
+  .row{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;margin:6px 0;}
+  @media (max-width:520px){ .row{grid-template-columns:120px 1fr;} }
+  .row>*{min-width:0}
+  label{font-size:12px;color:#cbd6ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  input[type="number"],input[type="text"],select{width:100%;box-sizing:border-box;padding:6px 10px;border-radius:8px;border:1px solid #2a3a74;background:#0e1530;color:var(--text);outline:none;font-size:14px;line-height:1.2;height:34px;min-width:0;}
+  input[type="number"]{ text-align:right; }
+  input[disabled]{opacity:.75}
+  .help{font-size:11px;color:#9fb1ff;margin-top:2px;grid-column:2/3}
+
+  .content{display:flex;flex-direction:column;gap:10px;height:100%;}
+  .card{background:#0b132e;border:1px solid #26346b;border-radius:12px;padding:12px;box-shadow:0 6px 22px rgba(0,0,0,.3);} 
+  .content .card h2{margin:0 0 10px;font-size:16px;color:#cfe0ff}
+  .toolbar{position:sticky;top:12px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .btnbar{display:flex;gap:8px;flex-wrap:wrap}
+  button{background:var(--accent);color:#041028;border:none;padding:8px 12px;border-radius:10px;font-weight:600;cursor:pointer;font-size:14px;height:34px}
+  button.sec{background:#1a2754;color:#eaf0ff;border:1px solid #2a3a74}
+  .muted{color:#9fb1ff;font-size:12px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media (max-width: 980px){.kpis{grid-template-columns:repeat(2,1fr);}}
+  .kpi{background:#0b132e;border:1px solid #26346b;border-radius:10px;padding:10px;display:grid;grid-template-rows:auto 1fr;gap:4px}
+  .kpi .label{font-size:11px;color:#a8bbff}
+  .kpi .value{font:600 18px ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+  .kpi .value.good{color:var(--good)}
+  .kpi .value.bad{color:var(--bad)}
+  .out{font-family:ui-monospace,Consolas,monospace;background:#0b132e;border:1px solid #26346b;border-radius:10px;padding:10px;white-space:pre-wrap}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:6px;border-bottom:1px dashed #2a3a74;text-align:right;vertical-align:middle}
+  th:first-child,td:first-child{text-align:left}
+  .good{color:var(--good)} .bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>江丰毛利测算器</h1>
+
+  <div class="layout">
+    <!-- 左侧：输入区（默认折叠） -->
+    <aside class="input-panel">
+      <div class="input-header">
+        <div class="input-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h10" stroke="#9fc2ff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>输入区</span>
+        </div>
+        <div class="input-actions">
+          <button class="tiny-btn" id="btnExpandAll">展开全部</button>
+          <button class="tiny-btn" id="btnCollapseAll">收起全部</button>
+        </div>
+      </div>
+      <div class="input-scroll">
+        <details class="secbox">
+          <summary>① 原料化验（干基）与含水率</summary>
+          <div class="inner">
+            <div class="row"><label>含水率 %</label><input type="number" step="0.0001" id="moisture" value="69.48"></div>
+            <div class="row"><label>铜 %（干基）</label><input type="number" step="0.0001" id="cu_pct" value="19.68"></div>
+            <div class="row"><label>金 g/t（干基）</label><input type="number" step="0.0001" id="au_gpt" value="1.2"></div>
+            <div class="row"><label>银 g/t（干基）</label><input type="number" step="0.0001" id="ag_gpt" value="0"></div>
+            <div class="row"><label>钯 g/t（干基）</label><input type="number" step="0.0001" id="pd_gpt" value="0"></div>
+          </div>
+        </details>
+
+        <details class="secbox">
+          <summary>② 基准价格</summary>
+          <div class="inner">
+            <div class="row"><label>铜 元/吨</label><input type="number" step="0.01" id="cu_price" value="83000"></div>
+            <div class="row"><label>金 元/克</label><input type="number" step="0.01" id="au_price" value="900"></div>
+            <div class="row"><label>银 元/克</label><input type="number" step="0.0001" id="ag_price" value="8"></div>
+            <div class="row"><label>钯 元/克</label><input type="number" step="0.01" id="pd_price" value="290"></div>
+          </div>
+        </details>
+
+        <details class="secbox">
+          <summary>③ 工艺与权重参数</summary>
+          <div class="inner">
+            <div class="row"><label>黑铜比例（0-1）</label><input type="number" step="0.0001" id="black_ratio" value="0.3"></div>
+            <div class="row"><label>黑铜铜含量（小数）</label><input type="number" step="0.0001" id="cu_black" value="0.85"><div class="help">例：0.85</div></div>
+            <div class="row"><label>冰铜铜含量（小数）</label><input type="number" step="0.0001" id="cu_ice" value="0.65"></div>
+            <div class="row"><label>黑铜/冰铜金含量</label><input type="number" step="0.0001" id="au_ratio" value="80"></div>
+            <div class="row"><label>黑铜/冰铜银含量</label><input type="number" step="0.0001" id="ag_ratio" value="2.5"></div>
+            <div class="row"><label>黑铜/冰铜钯含量</label><input type="number" step="0.0001" id="pd_ratio" value="30"></div>
+          </div>
+        </details>
+
+        <details class="secbox">
+          <summary>④ 成本与规则</summary>
+          <div class="inner">
+            <div class="row"><label>厂家成本 元/吨</label><input type="number" step="0.01" id="factory_cost" value="0"></div>
+            <div class="row"><label>中间商成本计算</label>
+              <select id="dealer_mode">
+                <option value="formula" selected>使用原表公式 (=(Cu价×单吨Cu×0.83 - 1000)/1.03*0.9)</option>
+                <option value="manual">手工输入</option>
+              </select>
+            </div>
+            <div class="row" id="dealer_manual_row" style="display:none"><label>中间商成本 元/吨（手工）</label><input type="number" step="0.01" id="dealer_val" value="0"></div>
+            <div class="help">去税处理：Cu/Ag/Pd ÷1.13；Au不去税。</div>
+          </div>
+        </details>
+
+        <details class="secbox">
+          <summary>⑤ 固定常量（只读）</summary>
+          <div class="inner">
+            <div class="row"><label>运费 元/吨</label><input type="number" id="fixed_freight" disabled value="91.743119266055"></div>
+            <div class="row"><label>变动成本 元/吨</label><input type="number" id="fixed_var" disabled value="781.545407792208"></div>
+            <hr style="border:none;border-top:1px dashed #2a3a74;margin:6px 0">
+            <div class="row"><label>黑铜中铜计价系数</label><input type="number" step="0.0001" id="coef_Cu_black" disabled value="0.975"></div>
+            <div class="row"><label>冰铜中铜计价系数</label><input type="number" step="0.0001" id="coef_Cu_ice" disabled value="0.95"></div>
+            <div class="row"><label>黑铜中金计价系数</label><input type="number" step="0.0001" id="coef_Au_black" disabled value="0.92"></div>
+            <div class="row"><label>冰铜中金计价系数</label><input type="number" step="0.0001" id="coef_Au_ice" disabled value="0.8"></div>
+            <div class="row"><label>黑铜中银计价系数</label><input type="number" step="0.0001" id="coef_Ag_black" disabled value="0.8"></div>
+            <div class="row"><label>冰铜中银计价系数</label><input type="number" step="0.0001" id="coef_Ag_ice" disabled value="0.6"></div>
+            <div class="row"><label>黑铜中钯计价系数</label><input type="number" step="0.0001" id="coef_Pd_black" disabled value="0.99"></div>
+            <div class="row"><label>冰铜中钯计价系数</label><input type="number" step="0.0001" id="coef_Pd_ice" disabled value="0.55"></div>
+            <div class="input-actions" style="margin-top:8px">
+              <button class="tiny-btn" id="btnUnlock">解锁常量</button>
+              <button class="tiny-btn" id="btnLock">上锁</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <!-- 右侧：操作与结果 -->
+    <main class="content">
+      <div class="card toolbar">
+        <div class="btnbar">
+          <button id="btnCalc">计算毛利</button>
+          <button class="sec" id="btnReset">恢复默认</button>
+          <input id="fileName" value="江丰毛利测算结果" style="padding:6px 10px;border-radius:8px;border:1px solid #2a3a74;background:#0e1530;color:#eaf0ff;outline:none;height:34px" />
+          <button class="sec" id="btnExport">导出 Excel</button>
+        </div>
+        <div class="muted" style="margin-top:4px">所有金额单位均为 <b>元/吨（湿料）</b>。</div>
+      </div>
+
+      <div class="card kpis">
+        <div class="kpi">
+          <div class="label">毛利</div>
+          <div id="kpiGross" class="value">—</div>
+        </div>
+        <div class="kpi">
+          <div class="label">收入合计</div>
+          <div id="kpiRevenue" class="value">—</div>
+        </div>
+        <div class="kpi">
+          <div class="label">单吨干重（t）</div>
+          <div id="kpiDry" class="value">—</div>
+        </div>
+        <div class="kpi">
+          <div class="label">熔炼量（t）</div>
+          <div id="kpiMelt" class="value">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>结果概要</h2>
+        <div id="summary" class="out" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h2>收入与成本明细</h2>
+        <div id="revCost" style="margin-top:10px"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+function readCoef(){return {Cu_black:parseFloat(document.getElementById("coef_Cu_black").value),Cu_ice:parseFloat(document.getElementById("coef_Cu_ice").value),Au_black:parseFloat(document.getElementById("coef_Au_black").value),Au_ice:parseFloat(document.getElementById("coef_Au_ice").value),Ag_black:parseFloat(document.getElementById("coef_Ag_black").value),Ag_ice:parseFloat(document.getElementById("coef_Ag_ice").value),Pd_black:parseFloat(document.getElementById("coef_Pd_black").value),Pd_ice:parseFloat(document.getElementById("coef_Pd_ice").value)};}
+const PARAMS={AU_THR:2,AG_THR:80,PD_THR:2,BAG_RATIO:0.01,SLAG_RATIO:0.4,MELT_RATIO:10/11};
+function val(id){ return parseFloat(document.getElementById(id).value||0); }
+
+function settlementDiscount(r, cu_black, cu_ice, au_ratio, ag_ratio, pd_ratio, coef){
+  const cu_disc = (r*cu_black*coef.Cu_black + (1-r)*cu_ice*coef.Cu_ice) / (r*cu_black + (1-r)*cu_ice);
+  const au_disc = (r*au_ratio*coef.Au_black + (1-r)*1*coef.Au_ice) / (r*au_ratio + (1-r)*1);
+  const ag_disc = (r*ag_ratio*coef.Ag_black + (1-r)*1*coef.Ag_ice) / (r*ag_ratio + (1-r)*1);
+  const pd_disc = (r*pd_ratio*coef.Pd_black + (1-r)*1*coef.Pd_ice) / (r*pd_ratio + (1-r)*1);
+  return {Cu:cu_disc, Au:au_disc, Ag:ag_disc, Pd:pd_disc};
+}
+
+function recoveries(inp){
+  const dry = (100 - inp.moisture)/100.0;
+  const cu_t = Math.max(dry*inp.cu_pct/100.0, 0.0);
+  const au_g = Math.max(dry*inp.au_gpt, 0.0);
+  const ag_g = Math.max(dry*inp.ag_gpt, 0.0);
+  const pd_g = Math.max(dry*inp.pd_gpt, 0.0);
+
+  const cu_slag_pct = inp.cu_pct>7 ? 0.7 : inp.cu_pct/10.0;
+  const au_slag_gpt = inp.au_gpt>PARAMS.AU_THR ? 0.2 : inp.au_gpt/10.0;
+  const ag_slag_gpt = inp.ag_gpt>PARAMS.AG_THR ? 20.0 : inp.ag_gpt/4.0;
+  const pd_slag_gpt = inp.pd_gpt>PARAMS.PD_THR ? 0.2 : inp.pd_gpt/10.0;
+
+  const melt = PARAMS.MELT_RATIO * dry;
+  const slag = PARAMS.SLAG_RATIO * melt;
+  const bag  = PARAMS.BAG_RATIO * melt;
+
+  const cu_loss_slag_t = slag * cu_slag_pct/100.0;
+  const au_loss_slag_g = slag * au_slag_gpt;
+  const ag_loss_slag_g = slag * ag_slag_gpt;
+  const pd_loss_slag_g = slag * pd_slag_gpt;
+
+  const cu_bag_cap = Math.min(inp.cu_pct, 15.0);
+  const au_bag_cap = inp.au_gpt>2?2:inp.au_gpt;
+  const ag_bag_cap = inp.ag_gpt>100?100:inp.ag_gpt;
+  const pd_bag_cap = inp.pd_gpt>2?2:inp.pd_gpt;
+
+  const cu_loss_bag_t = bag * (cu_bag_cap/100.0) * (1-0.82);
+  const au_loss_bag_g = bag * au_bag_cap;
+  const ag_loss_bag_g = bag * ag_bag_cap;
+  const pd_loss_bag_g = bag * pd_bag_cap;
+
+  function rec(total, loss_slag, loss_bag){
+    if (total<=0) return 0;
+    return Math.max(Math.min((total - loss_slag - loss_bag)/total*100.0,100.0), 0.0);
+  }
+  return {
+    Cu: rec(cu_t, cu_loss_slag_t, cu_loss_bag_t),
+    Au: rec(au_g, au_loss_slag_g, au_loss_bag_g),
+    Ag: rec(ag_g, ag_loss_slag_g, ag_loss_bag_g),
+    Pd: rec(pd_g, pd_loss_slag_g, pd_loss_bag_g),
+    cu_t, au_g, ag_g, pd_g, dry, melt
+  };
+}
+
+function compute(){
+  const inp = {
+    moisture: val("moisture"), cu_pct: val("cu_pct"), au_gpt: val("au_gpt"), ag_gpt: val("ag_gpt"), pd_gpt: val("pd_gpt"),
+    cu_price: val("cu_price"), au_price: val("au_price"), ag_price: val("ag_price"), pd_price: val("pd_price"),
+    black_ratio: val("black_ratio"), cu_black: val("cu_black"), cu_ice: val("cu_ice"),
+    au_ratio: val("au_ratio"), ag_ratio: val("ag_ratio"), pd_ratio: val("pd_ratio"),
+    factory_cost: val("factory_cost"), dealer_mode: document.getElementById("dealer_mode").value,
+    dealer_val: val("dealer_val"),
+    fixed_freight: parseFloat(document.getElementById("fixed_freight").value),
+    fixed_var: parseFloat(document.getElementById("fixed_var").value),
+  };
+
+  const disc = settlementDiscount(inp.black_ratio, inp.cu_black, inp.cu_ice, inp.au_ratio, inp.ag_ratio, inp.pd_ratio, readCoef());
+  const rec = recoveries(inp);
+
+  const cu_price_disc = inp.cu_price * disc.Cu;
+  const au_price_disc = inp.au_price * disc.Au;
+  const ag_price_disc = inp.ag_price * disc.Ag;
+  const pd_price_disc = inp.pd_price * disc.Pd;
+
+  const cu_price_net = cu_price_disc / 1.13;
+  const au_price_net = au_price_disc;
+  const ag_price_net = ag_price_disc / 1.13;
+  const pd_price_net = pd_price_disc / 1.13;
+
+  const rev_cu = rec.cu_t * cu_price_net * rec.Cu/100.0;
+  const rev_au = rec.au_g * au_price_net * rec.Au/100.0;
+  const rev_ag = rec.ag_g * ag_price_net * rec.Ag/100.0;
+  const rev_pd = rec.pd_g * pd_price_net * rec.Pd/100.0;
+  const revenue = rev_cu + rev_au + rev_ag + rev_pd;
+
+  let dealer = 0;
+  if (inp.dealer_mode==="formula"){
+    dealer = (inp.cu_price * (rec.dry*inp.cu_pct/100.0) * 0.83 - 1000.0)/1.03*0.9;
+  }else{
+    dealer = inp.dealer_val;
+  }
+
+  const gross = revenue - inp.factory_cost - dealer - inp.fixed_freight - inp.fixed_var;
+
+  const fmt = (x, d=3)=> (isFinite(x)? x.toFixed(d):"-");
+
+  // —— 概要：恢复为绝对数版
+  const summary = document.getElementById("summary");
+  summary.innerHTML =
+`折扣系数： Cu=${fmt(disc.Cu,6)} | Au=${fmt(disc.Au,6)} | Ag=${fmt(disc.Ag,6)} | Pd=${fmt(disc.Pd,6)}
+回收率(%)：Cu=${fmt(rec.Cu,2)} | Au=${fmt(rec.Au,2)} | Ag=${fmt(rec.Ag,2)} | Pd=${fmt(rec.Pd,2)}
+——————————————
+毛利（元/吨）： ${gross>=0?'<span class="good">'+fmt(gross,2)+'</span>':'<span class="bad">'+fmt(gross,2)+'</span>'}
+（收入合计：${fmt(revenue,2)}；厂家：${fmt(inp.factory_cost)}；中间商：${fmt(dealer)}；运费：${fmt(inp.fixed_freight)}；变动：${fmt(inp.fixed_var)}）`;
+
+  // 明细表
+  const tbody = `
+  <table>
+    <thead><tr><th>项目</th><th>单价（去税）</th><th>单吨金属量</th><th>回收率%</th><th>金额（元/吨）</th></tr></thead>
+    <tbody>
+      <tr><td>铜</td><td>${fmt(cu_price_net)}</td><td>${fmt(rec.cu_t,6)} t</td><td>${fmt(rec.Cu,2)}</td><td>${fmt(rev_cu)}</td></tr>
+      <tr><td>金</td><td>${fmt(au_price_net)}</td><td>${fmt(rec.au_g,6)} g</td><td>${fmt(rec.Au,2)}</td><td>${fmt(rev_au)}</td></tr>
+      <tr><td>银</td><td>${fmt(ag_price_net)}</td><td>${fmt(rec.ag_g,6)} g</td><td>${fmt(rec.Ag,2)}</td><td>${fmt(rev_ag)}</td></tr>
+      <tr><td>钯</td><td>${fmt(pd_price_net)}</td><td>${fmt(rec.pd_g,6)} g</td><td>${fmt(rec.Pd,2)}</td><td>${fmt(rev_pd)}</td></tr>
+      <tr><th colspan="4" style="text-align:right">收入合计</th><th>${fmt(revenue)}</th></tr>
+    </tbody>
+  </table>
+  <div style="height:6px"></div>
+  <table>
+    <thead><tr><th>成本项</th><th>金额（元/吨）</th></tr></thead>
+    <tbody>
+      <tr><td>厂家成本</td><td>${fmt(inp.factory_cost)}</td></tr>
+      <tr><td>中间商成本</td><td>${fmt(dealer)}</td></tr>
+      <tr><td>运费（固定）</td><td>${fmt(inp.fixed_freight)}</td></tr>
+      <tr><td>变动成本（固定）</td><td>${fmt(inp.fixed_var)}</td></tr>
+      <tr><th style="text-align:right">毛利</th><th>${gross>=0?'<span class="good">'+fmt(gross)+'</span>':'<span class="bad">'+fmt(gross)+'</span>'}</th></tr>
+    </tbody>
+  </table>`;
+  document.getElementById("revCost").innerHTML = tbody;
+
+  // ====== KPI 同步（后两项改为干重与熔炼量） ======
+  const setTxt=(id,val,dec=2)=>{const el=document.getElementById(id); if(el){ el.textContent = isFinite(val)? Number(val).toFixed(dec):'—'; }};
+  const grossEl=document.getElementById('kpiGross');
+  if(grossEl){ grossEl.textContent = isFinite(gross)? Number(gross).toFixed(2):'—'; grossEl.classList.remove('good','bad'); grossEl.classList.add(gross>=0?'good':'bad'); }
+  setTxt('kpiRevenue', revenue, 2);
+  setTxt('kpiDry', rec.dry, 3);
+  setTxt('kpiMelt', rec.melt, 3);
+
+  return {gross, revenue, dealer, disc, rec, cu_price_net, au_price_net, ag_price_net, pd_price_net, inp};
+}
+
+// Excel导出（保留原功能，省略为简洁——如需我再补全V2.2的XML导出也行）
+
+// ===== Excel 导出：从 V1.0 复用 =====
+function buildExcelXML(payload){
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  const {inp, disc, rec, cu_price_net, au_price_net, ag_price_net, pd_price_net, revenue, dealer, gross, fixeds} = payload;
+  const now = new Date().toISOString();
+  const header = `<?xml version="1.0"?>
+  <?mso-application progid="Excel.Sheet"?>
+  <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+            xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:x="urn:schemas-microsoft-com:office:excel"
+            xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+    <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office">
+      <Author>江丰毛利测算器</Author><Created>${esc(now)}</Created>
+    </DocumentProperties>
+    <Styles>
+      <Style ss:ID="title"><Font ss:Bold="1" ss:Size="14"/><Alignment ss:Horizontal="Center"/></Style>
+      <Style ss:ID="th"><Font ss:Bold="1" ss:Size="11"/><Alignment ss:Horizontal="Center"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="2"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="2"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2"/></Borders></Style>
+      <Style ss:ID="thl"><Font ss:Bold="1" ss:Size="11"/><Alignment ss:Horizontal="Left"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="2"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="2"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2"/></Borders></Style>
+      <Style ss:ID="th2"><Font ss:Bold="1" ss:Size="11"/><Alignment ss:Horizontal="Center"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+      <Style ss:ID="td"><Font ss:Size="11"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+      <Style ss:ID="unit"><Font ss:Size="11" ss:Color="#666666"/><Alignment ss:Horizontal="Center"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+      <Style ss:ID="money"><Font ss:Size="11" ss:FontName="Times New Roman"/><NumberFormat ss:Format="&quot;￥&quot;#,##0.00"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+      <Style ss:ID="num3"><Font ss:Size="11" ss:FontName="Times New Roman"/><NumberFormat ss:Format="0.000"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+      <Style ss:ID="numplain"><Font ss:Size="11" ss:FontName="Times New Roman"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+      <Style ss:ID="percent"><Font ss:Size="11" ss:FontName="Times New Roman"/><NumberFormat ss:Format="0.00%"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+      <Style ss:ID="fixed"><Font ss:Size="11" ss:FontName="Times New Roman"/><Interior ss:Color="#FFF59D" ss:Pattern="Solid"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+      <Style ss:ID="input"><Interior ss:Color="#E6F3D8" ss:Pattern="Solid"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+      <Style ss:ID="muted"><Font ss:Size="11" ss:Color="#666666"/><Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+    </Styles>`;
+
+  function cell(v, style){
+    const sty = style?` ss:StyleID="${style}"`:'';
+    if (typeof v==="number" && isFinite(v)){
+      // default numeric style
+      return `<Cell${sty||' ss:StyleID="numplain"'}><Data ss:Type="Number">${v}</Data></Cell>`;
+    }else{
+      return `<Cell${sty}><Data ss:Type="String">${esc(v==null?'':v)}</Data></Cell>`;
+    }
+  }
+  function cellMerge(v, style, across, down){
+    const sty = style?` ss:StyleID="${style}"`:'';
+    const ma = across?` ss:MergeAcross="${across}"`:'';
+    const md = down?` ss:MergeDown="${down}"`:'';
+    return `<Cell${sty}${ma}${md}><Data ss:Type="String">${esc(v)}</Data></Cell>`;
+  }
+  const fmt3 = (x)=> (isFinite(x)? Number(x.toFixed(3)) : "");
+
+  // ===== Sheet 1: 毛利测算模型 =====
+  const s1 = [];
+  // column widths
+  const ws1Cols = '<Column ss:AutoFitWidth="0" ss:Width="90"/>' + // A 名称
+                  '<Column ss:Width="80"/><Column ss:Width="50"/>' + // B 值, C 单位(或空)
+                  '<Column ss:Width="90"/><Column ss:Width="50"/>' + // D,E 铜
+                  '<Column ss:Width="90"/><Column ss:Width="50"/>' + // F,G 金
+                  '<Column ss:Width="90"/><Column ss:Width="50"/>' + // H,I 银
+                  '<Column ss:Width="90"/><Column ss:Width="50"/>';  // J,K 钯
+  // 顶部两行：测算单位 / 预计拉运量（占位）
+  s1.push("<Row>"+cellMerge("测算单位：","muted",1,0)+cellMerge("","td",8,0)+cellMerge("预计拉运量：","muted",1,0)+cell("吨","unit")+"</Row>");
+  s1.push("<Row>"+cellMerge("", "td",10,0)+"</Row>");
+
+  // 表头
+  s1.push("<Row>"+cell("成分名称","th2")+cell("水分","th2")+cell("","th2")+cell("铜","th2")+cell("","th2")+cell("金","th2")+cell("","th2")+cell("银","th2")+cell("","th2")+cell("钯","th2")+cell("","th2")+"</Row>");
+  // 成分化验（干基）
+  s1.push("<Row>"+[
+    cell("成分化验（干基）","th2"),
+    cell(fmt3(inp.moisture),"input"), cell("%","unit"),
+    cell(fmt3(inp.cu_pct),"input"),  cell("%","unit"),
+    cell(fmt3(inp.au_gpt),"input"),  cell("g/t","unit"),
+    cell(fmt3(inp.ag_gpt),"input"),  cell("g/t","unit"),
+    cell(fmt3(inp.pd_gpt),"input"),  cell("g/t","unit"),
+  ].join("")+"</Row>");
+  // 单吨金属量
+  s1.push("<Row>"+[
+    cell("单吨金属量","th2"),
+    cell("—","muted"), cell("—","unit"),
+    cell(fmt3(rec.cu_t),"td"), cell("t","unit"),
+    cell(fmt3(rec.au_g),"td"), cell("g","unit"),
+    cell(fmt3(rec.ag_g),"td"), cell("g","unit"),
+    cell(fmt3(rec.pd_g),"td"), cell("g","unit"),
+  ].join("")+"</Row>");
+  // 基准价格
+  s1.push("<Row>"+[
+    cell("基准价格","th2"),
+    cell("—","muted"), cell("—","unit"),
+    cell(fmt3(inp.cu_price),"input"), cell("元/t","unit"),
+    cell(fmt3(inp.au_price),"input"), cell("元/g","unit"),
+    cell(fmt3(inp.ag_price),"input"), cell("元/g","unit"),
+    cell(fmt3(inp.pd_price),"input"), cell("元/g","unit"),
+  ].join("")+"</Row>");
+  // 结算折扣
+  s1.push("<Row>"+[
+    cell("结算折扣","th2"),
+    cell("—","muted"), cell("","unit"),
+    cell(fmt3(disc.Cu),"td"), cell("","unit"),
+    cell(fmt3(disc.Au),"td"), cell("","unit"),
+    cell(fmt3(disc.Ag),"td"), cell("","unit"),
+    cell(fmt3(disc.Pd),"td"), cell("","unit"),
+  ].join("")+"</Row>");
+  // 折后价（含税）
+  const cu_disc = inp.cu_price*disc.Cu, au_disc = inp.au_price*disc.Au, ag_disc = inp.ag_price*disc.Ag, pd_disc = inp.pd_price*disc.Pd;
+  s1.push("<Row>"+[
+    cell("折后价","th2"),
+    cell("—","muted"), cell("元","unit"),
+    cell(fmt3(cu_disc),"td"), cell("元","unit"),
+    cell(fmt3(au_disc),"td"), cell("元","unit"),
+    cell(fmt3(ag_disc),"td"), cell("元","unit"),
+    cell(fmt3(pd_disc),"td"), cell("元","unit"),
+  ].join("")+"</Row>");
+  // 税后价（去税）
+  s1.push("<Row>"+[
+    cell("税后价","th2"),
+    cell("—","muted"), cell("元","unit"),
+    cell(fmt3(cu_price_net),"td"), cell("元","unit"),
+    cell(fmt3(au_price_net),"td"), cell("元","unit"),
+    cell(fmt3(ag_price_net),"td"), cell("元","unit"),
+    cell(fmt3(pd_price_net),"td"), cell("元","unit"),
+  ].join("")+"</Row>");
+  // 回收率
+  s1.push("<Row>"+[
+    cell("回收率","th2"),
+    cell("—","muted"), cell("%","unit"),
+    cell(fmt3(rec.Cu),"td"), cell("%","unit"),
+    cell(fmt3(rec.Au),"td"), cell("%","unit"),
+    cell(fmt3(rec.Ag),"td"), cell("%","unit"),
+    cell(fmt3(rec.Pd),"td"), cell("%","unit"),
+  ].join("")+"</Row>");
+  // 销售收入
+  const rev_cu = rec.cu_t*cu_price_net*rec.Cu/100.0;
+  const rev_au = rec.au_g*au_price_net*rec.Au/100.0;
+  const rev_ag = rec.ag_g*ag_price_net*rec.Ag/100.0;
+  const rev_pd = rec.pd_g*pd_price_net*rec.Pd/100.0;
+  s1.push("<Row>"+[
+    cell("销售收入","th2"),
+    cell("—","muted"), cell("元/t","unit"),
+    cell(fmt3(rev_cu),"money"), cell("元/t","unit"),
+    cell(fmt3(rev_au),"money"), cell("元/t","unit"),
+    cell(fmt3(rev_ag),"money"), cell("元/t","unit"),
+    cell(fmt3(rev_pd),"money"), cell("元/t","unit"),
+  ].join("")+"</Row>");
+
+  // 空白行
+  s1.push("<Row>"+cellMerge("","td",10,0)+"</Row>");
+
+  // 成本一表
+  s1.push("<Row>"+[cellMerge("成本一","thl",0,0),cell("项目","th2"),cell("","th2"),cell("单位","th2"),cell("备注","th2")].join("")+"</Row>");
+  s1.push("<Row>"+[cell("","td"),cell("厂家","td"),cell(fmt3(inp.factory_cost),"input"),cell("元/t","unit"),cell("","td")].join("")+"</Row>");
+  s1.push("<Row>"+[cell("","td"),cell("中间商","td"),cell(fmt3(dealer),"money"),cell("元/t","unit"),cell(inp.dealer_mode==='formula'?'公式计算':'手工','muted')].join("")+"</Row>");
+  s1.push("<Row>"+[cell("","td"),cell("运费","td"),cell(fmt3(fixeds.freight),"fixed"),cell("元/t","unit"),cell("固定","muted")].join("")+"</Row>");
+  s1.push("<Row>"+[cell("","td"),cell("变动成本","td"),cell(fmt3(fixeds.varcost),"fixed"),cell("元/t","unit"),cell("固定","muted")].join("")+"</Row>");
+  s1.push("<Row>"+[cell("毛利","th2"),cell("","td"),cell(fmt3(gross),"money"),cell("元/t","unit"),cell("","td")].join("")+"</Row>");
+
+  const ws1 = `<Worksheet ss:Name="毛利测算模型"><Table>${ws1Cols}${s1.join("")}</Table></Worksheet>`;
+
+  // ===== Sheet 2: 金属回收率 =====
+  const dry = rec.dry;
+  const melt = PARAMS.MELT_RATIO * dry;
+  const slag = PARAMS.SLAG_RATIO * melt;
+  const bag  = PARAMS.BAG_RATIO * melt;
+  const cu_slag_pct = inp.cu_pct>7?0.7:inp.cu_pct/10.0;
+  const au_slag_gpt = inp.au_gpt>PARAMS.AU_THR?0.2:inp.au_gpt/10.0;
+  const ag_slag_gpt = inp.ag_gpt>PARAMS.AG_THR?20.0:inp.ag_gpt/4.0;
+  const pd_slag_gpt = inp.pd_gpt>PARAMS.PD_THR?0.2:inp.pd_gpt/10.0;
+  const cu_loss_slag_t = slag * cu_slag_pct/100.0;
+  const au_loss_slag_g = slag * au_slag_gpt;
+  const ag_loss_slag_g = slag * ag_slag_gpt;
+  const pd_loss_slag_g = slag * pd_slag_gpt;
+  const cu_bag_cap = Math.min(inp.cu_pct, 15.0);
+  const au_bag_cap = inp.au_gpt>2?2:inp.au_gpt;
+  const ag_bag_cap = inp.ag_gpt>100?100:inp.ag_gpt;
+  const pd_bag_cap = inp.pd_gpt>2?2:inp.pd_gpt;
+  const cu_loss_bag_t = bag * (cu_bag_cap/100.0) * (1-0.82);
+  const au_loss_bag_g = bag * au_bag_cap;
+  const ag_loss_bag_g = bag * ag_bag_cap;
+  const pd_loss_bag_g = bag * pd_bag_cap;
+
+  const s2 = [];
+  const ws2Cols = '<Column ss:Width="100"/><Column ss:Width="80"/><Column ss:Width="60"/>' + ('<Column ss:Width="110"/>'.repeat(5)) + '<Column ss:Width="80"/>';
+  s2.push("<Row>"+cellMerge("","td",10,0)+"</Row>");
+  s2.push("<Row>"+[cell("项目","th2"),cell("","th2"),cell("单位","th2"),cellMerge("备注","th2",7,0)].join("")+"</Row>");
+  s2.push("<Row>"+[cell("含水率","td"),cell(fmt3(inp.moisture),"td"),cell("%","unit"),cellMerge("测算表原料含水率","muted",7,0)].join("")+"</Row>");
+  s2.push("<Row>"+[cell("单吨干重","td"),cell(fmt3(dry),"td"),cell("t","unit"),cellMerge("1*(1-含水率)","muted",7,0)].join("")+"</Row>");
+  s2.push("<Row>"+[cell("熔炼量","td"),cell(fmt3(melt),"td"),cell("t","unit"),cellMerge("1吨45%含水物料最终烧结出烧结沫+烧结块0.4t；熔炼辅料20%；melt/干重=10/11","muted",7,0)].join("")+"</Row>");
+  s2.push("<Row>"+[cell("产出水淬渣量","td"),cell(fmt3(slag),"td"),cell("t","unit"),cellMerge("熔炼量×0.4","muted",7,0)].join("")+"</Row>");
+  s2.push("<Row>"+[cell("熔炼布袋收尘灰量","td"),cell(fmt3(bag),"td"),cell("t","unit"),cellMerge("熔炼量×0.01","muted",7,0)].join("")+"</Row>");
+
+  s2.push("<Row>"+[cell("金属","th2"),
+                    cell("干基含量（%、g/t）","th2"),
+                    cell("单吨金属量（t,g）","th2"),
+                    cell("渣中金属含量（%、g/t）","th2"),
+                    cell("渣中损失金属量（t,g）","th2"),
+                    cell("熔炼布袋收尘灰中金属含量（%、g/t）","th2"),
+                    cell("熔炼布袋收尘灰中损失金属量（t,g）","th2"),
+                    cell("回收率（%）","th2")].join("")+"</Row>");
+
+  function s2row(name, pct_or_gpt, ton_or_g, slag_pct_or_gpt, loss_slag, bag_gpt, loss_bag, recpct){
+    return "<Row>"+[cell(name,"td"),
+                    cell(fmt3(pct_or_gpt),"td"),
+                    cell(fmt3(ton_or_g),"td"),
+                    cell(fmt3(slag_pct_or_gpt),"td"),
+                    cell(fmt3(loss_slag),"td"),
+                    cell(fmt3(bag_gpt),"td"),
+                    cell(fmt3(loss_bag),"td"),
+                    cell(fmt3(recpct),"td")].join("")+"</Row>";
+  }
+  s2.push(s2row("铜", inp.cu_pct, rec.cu_t, cu_slag_pct, cu_loss_slag_t, Math.min(inp.cu_pct,15), cu_loss_bag_t, rec.Cu));
+  s2.push(s2row("金", inp.au_gpt, rec.au_g, au_slag_gpt, au_loss_slag_g, au_bag_cap, au_loss_bag_g, rec.Au));
+  s2.push(s2row("银", inp.ag_gpt, rec.ag_g, ag_slag_gpt, ag_loss_slag_g, ag_bag_cap, ag_loss_bag_g, rec.Ag));
+  s2.push(s2row("钯", inp.pd_gpt, rec.pd_g, pd_slag_gpt, pd_loss_slag_g, pd_bag_cap, pd_loss_bag_g, rec.Pd));
+  const ws2 = `<Worksheet ss:Name="金属回收率"><Table>${ws2Cols}${s2.join("")}</Table></Worksheet>`;
+
+  // ===== Sheet 3: 结算折扣 =====
+  const s3 = [];
+  const ws3Cols = '<Column ss:Width="120"/><Column ss:Width="80"/><Column ss:Width="40"/><Column ss:Width="120"/><Column ss:Width="80"/><Column ss:Width="120"/><Column ss:Width="80"/>';
+  s3.push("<Row>"+cellMerge("结算折扣", "title", 6, 0)+"</Row>");
+  s3.push("<Row>"+[cell("黑铜比例","th2"),cell(fmt3(inp.black_ratio*100),"td"),cell("%","unit"),
+                   cell("铜结算折扣","th2"),cell(fmt3(disc.Cu),"td"),
+                   cell("金结算折扣","th2"),cell(fmt3(disc.Au),"td")].join("")+"</Row>");
+  s3.push("<Row>"+[cell("黑铜铜含量","th2"),cell(fmt3(inp.cu_black*100),"td"),cell("%","unit"),
+                   cell("银结算折扣","th2"),cell(fmt3(disc.Ag),"td"),
+                   cell("钯结算折扣","th2"),cell(fmt3(disc.Pd),"td")].join("")+"</Row>");
+  s3.push("<Row>"+[cell("冰铜铜含量","th2"),cell(fmt3(inp.cu_ice*100),"td"),cell("%","unit"),cell("","td"),cell("","td"),cell("","td"),cell("","td")].join("")+"</Row>");
+  s3.push("<Row>"+cellMerge("结算权重（黑铜/冰铜）","th2",6,0)+"</Row>");
+  s3.push("<Row>"+[cell("金含量权重","td"),cell(fmt3(inp.au_ratio),"td"),cell("","unit"),cell("银含量权重","td"),cell(fmt3(inp.ag_ratio),"td"),cell("钯含量权重","td"),cell(fmt3(inp.pd_ratio),"td")].join("")+"</Row>");
+  s3.push("<Row>"+cellMerge("计价系数（固定/可调）","th2",6,0)+"</Row>");
+  s3.push("<Row>"+[cell("黑铜中铜计价系数","td"),cell(fixeds.k.Cu_black,"fixed")].join("")+"</Row>");
+  s3.push("<Row>"+[cell("冰铜中铜计价系数","td"),cell(fixeds.k.Cu_ice,"fixed")].join("")+"</Row>");
+  s3.push("<Row>"+[cell("黑铜中金计价系数","td"),cell(fixeds.k.Au_black,"fixed")].join("")+"</Row>");
+  s3.push("<Row>"+[cell("冰铜中金计价系数","td"),cell(fixeds.k.Au_ice,"fixed")].join("")+"</Row>");
+  s3.push("<Row>"+[cell("黑铜中银计价系数","td"),cell(fixeds.k.Ag_black,"fixed")].join("")+"</Row>");
+  s3.push("<Row>"+[cell("冰铜中银计价系数","td"),cell(fixeds.k.Ag_ice,"fixed")].join("")+"</Row>");
+  s3.push("<Row>"+[cell("黑铜中钯计价系数","td"),cell(fixeds.k.Pd_black,"fixed")].join("")+"</Row>");
+  s3.push("<Row>"+[cell("冰铜中钯计价系数","td"),cell(fixeds.k.Pd_ice,"fixed")].join("")+"</Row>");
+  const ws3 = `<Worksheet ss:Name="结算折扣"><Table>${ws3Cols}${s3.join("")}</Table></Worksheet>`;
+
+  return header + ws1 + ws2 + ws3 + "</Workbook>";
+}
+
+function exportExcel(){
+
+  const out = compute();
+  const fixeds = {
+    freight: parseFloat(document.getElementById("fixed_freight").value),
+    varcost: parseFloat(document.getElementById("fixed_var").value),
+    k: readCoef()
+  };
+  const xml = buildExcelXML({
+    inp: out.inp, disc: out.disc, rec: out.rec,
+    cu_price_net: out.cu_price_net, au_price_net: out.au_price_net, ag_price_net: out.ag_price_net, pd_price_net: out.pd_price_net,
+    revenue: out.revenue, dealer: out.dealer, gross: out.gross,
+    fixeds
+  });
+  const blob = new Blob([xml], {type: "application/vnd.ms-excel"});
+  const a = document.createElement("a");
+  
+const nameInput = document.getElementById("fileName");
+const rawName = (nameInput && nameInput.value ? nameInput.value : "江丰毛利测算结果").trim() || "江丰毛利测算结果";
+const safeName = rawName.replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, " ").slice(0, 80);
+const finalName = /\.xlsx?$/.test(safeName) ? safeName : (safeName + ".xls");
+
+a.href = URL.createObjectURL(blob);
+a.download = finalName;
+document.body.appendChild(a);
+a.click();
+URL.revokeObjectURL(a.href);
+a.remove();
+}
+
+// ===== Excel 导出函数结束 =====
+// 交互逻辑 + 折叠控制
+ document.getElementById("dealer_mode").addEventListener("change", e=>{
+  document.getElementById("dealer_manual_row").style.display = e.target.value==="manual" ? "grid" : "none";
+});
+ document.getElementById("btnCalc").addEventListener("click", compute);
+ document.getElementById("btnReset").addEventListener("click", ()=> location.reload());
+ document.getElementById("btnExport").addEventListener("click", exportExcel);
+document.getElementById("btnExpandAll")?.addEventListener("click", ()=>{ document.querySelectorAll(".secbox").forEach(d=>d.open=true); });
+document.getElementById("btnCollapseAll")?.addEventListener("click", ()=>{ document.querySelectorAll(".secbox").forEach(d=>d.open=false); });
+
+window.addEventListener("DOMContentLoaded", ()=>{
+  document.querySelectorAll(".secbox").forEach(d=>d.open=false);
+  try{compute();}catch(e){console.error(e); alert("初始化失败："+e.message);}
+});
+
+function setConstantsLocked(locked){
+  const ids = ["fixed_freight","fixed_var","coef_Cu_black","coef_Cu_ice","coef_Au_black","coef_Au_ice","coef_Ag_black","coef_Ag_ice","coef_Pd_black","coef_Pd_ice"];
+  ids.forEach(id=>{ const el = document.getElementById(id); if(el){ el.disabled = locked; } });
+}
+ document.getElementById("btnUnlock")?.addEventListener("click", ()=>{
+  const p = prompt("请输入密码以解锁常量：");
+  if (p === "1234"){ setConstantsLocked(false); alert("已解锁，可编辑固定常量。"); }
+  else{ alert("密码错误。"); }
+});
+ document.getElementById("btnLock")?.addEventListener("click", ()=>{ setConstantsLocked(true); alert("已上锁。"); });
+ ["fixed_freight","fixed_var","coef_Cu_black","coef_Cu_ice","coef_Au_black","coef_Au_ice","coef_Ag_black","coef_Ag_ice","coef_Pd_black","coef_Pd_ice"].forEach(id=>{
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("input", ()=> compute());
+});
+ setConstantsLocked(true);
+</script>
+</body>
+</html>
